@@ -1,3 +1,4 @@
+# ruff: noqa: F401  (стартова версія: ці імпорти вам знадобляться)
 """Fetch official UAH exchange rates from the National Bank of Ukraine (NBU) into pandas.
 
 Step 2·0 practice: we are an HTTP *client* here. Run:
@@ -25,38 +26,34 @@ def build_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
 
 
 def fetch_rates(client: httpx.Client, valcode: str, start: date, end: date) -> list[dict]:
-    """Return raw NBU records for one currency over a date range (inclusive)."""
+    """TODO. Перевірте, що start не пізніше за end (інакше ValueError). Надішліть GET на
+    RANGE_PATH з параметрами start, end, valcode, sort, order, json. Перевірте статус і
+    те, що відповідь є списком.
+    """
     if start > end:
-        raise ValueError(f"start {start} is after end {end}")
+        raise ValueError(f"Start date {start} is later than end date {end}")
     params = {
         "start": start.strftime("%Y%m%d"),
         "end": end.strftime("%Y%m%d"),
         "valcode": valcode.lower(),
         "sort": "exchangedate",
-        "order": "asc",
+        "order": "desc",
         "json": "",
     }
     response = client.get(RANGE_PATH, params=params)
     response.raise_for_status()
-    records = response.json()
-    if not isinstance(records, list):
-        raise ValueError(f"unexpected NBU response: {records!r}")
-    return records
+    data = response.json()
+    if not isinstance(data, list):
+        raise TypeError(f"Expected a list, got {type(data)}")
+    return data
 
 
 def to_dataframe(records: list[dict]) -> pd.DataFrame:
-    """Turn raw records into a tidy table: one row per date, typed columns."""
-    columns = ["exchangedate", "cc", "rate", "calcdate"]
-    if not records:
-        return pd.DataFrame(columns=columns)
-    df = pd.DataFrame.from_records(records)
-    if "rate_per_unit" in df.columns:  # e.g. the range endpoint quotes the yen per 10 units
-        df["rate"] = df["rate_per_unit"]
-    df = df.reindex(columns=columns)
-    for col in ("exchangedate", "calcdate"):
-        df[col] = pd.to_datetime(df[col], format="%d.%m.%Y")
-    df["rate"] = pd.to_numeric(df["rate"])
-    return df.sort_values("exchangedate").reset_index(drop=True)
+    """TODO. Залиште колонки exchangedate, cc, rate, calcdate. Дати розберіть за форматом
+    НБУ, курс зробіть числом за одну одиницю валюти, відсортуйте за датою. Для
+    порожнього списку поверніть порожню таблицю з тими самими колонками.
+    """
+    raise NotImplementedError("TODO: напишіть цю функцію")
 
 
 def main(argv: list[str] | None = None) -> None:
